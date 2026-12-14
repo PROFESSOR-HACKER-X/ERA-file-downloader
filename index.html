@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Universal File Downloader — ERA TECH TOOLS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#d9d9d9;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px}
+.wrap{max-width:640px;margin:0 auto}
+.back{display:inline-block;color:#c0c0c0;text-decoration:none;font-size:14px;margin-bottom:12px}
+h1{font-size:22px;color:#f0f0f0;margin-bottom:4px}
+.sub{color:#8a8a8a;font-size:13px;margin-bottom:16px}
+.card{background:#141414;border:1px solid #2a2a2a;border-radius:12px;padding:16px;margin-bottom:14px;animation:fadeUp .4s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+label{display:block;font-size:13px;color:#a8a8a8;margin:10px 0 6px}
+input{width:100%;background:#1a1a1a;border:1px solid #333;border-radius:10px;color:#eee;padding:12px;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:#c0c0c0;box-shadow:0 0 0 3px rgba(192,192,192,.15)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{flex:1 1 30%;background:#c0c0c0;color:#000;border:none;border-radius:10px;font-weight:700;font-size:14px;min-height:44px;padding:10px 8px;cursor:pointer;transition:transform .1s;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:#222;color:#d9d9d9;border:1px solid #3a3a3a}
+.btn:disabled{opacity:.5}
+.err{color:#ff8a8a;font-size:14px;margin-top:10px}
+.ok{color:#a8e6a1;font-size:14px;margin-top:10px}
+.mut{color:#8a8a8a;font-size:13px}
+img.prev,video.prev{max-width:100%;border-radius:10px;border:1px solid #2a2a2a;margin-top:12px}
+audio.prev{width:100%;margin-top:12px}
+.bar{height:8px;background:#222;border-radius:6px;overflow:hidden;margin-top:12px;display:none}
+.bar i{display:block;height:100%;width:0;background:#c0c0c0;transition:width .2s}
+footer{text-align:center;margin-top:22px;padding-bottom:10px}
+.brand{color:#8a8a8a;font-size:12px;line-height:1.7;margin-bottom:12px}
+.ch-btn{display:inline-flex;align-items:center;justify-content:center;background:#c0c0c0;color:#000;font-weight:700;padding:13px 22px;border-radius:10px;min-height:48px;text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="../index.html">← Back to Tools</a>
+<h1>Universal File Downloader</h1>
+<div class="sub">Paste a direct public file link (image, video, audio, PDF, ZIP...) to preview and download it.</div>
+<div class="card">
+<label>File URL</label>
+<input id="url" type="text" placeholder="https://example.com/photo.jpg">
+<label>Save as (optional)</label>
+<input id="fname" type="text" placeholder="Leave empty to use the original name">
+<div class="btnrow"><button class="btn" id="go">Fetch &amp; Download</button></div>
+<div class="bar" id="bar"><i id="prog"></i></div>
+<div class="mut" id="status" style="margin-top:10px"></div>
+<div class="err" id="err"></div>
+<div class="ok" id="ok"></div>
+<div id="prev"></div>
+</div>
+<div class="card"><p class="mut">Only publicly accessible links work — files behind a login or paywall cannot be fetched. If a site blocks direct download, this tool automatically retries through a public proxy. Very large files (over ~200 MB) may fail in the browser.</p></div>
+<footer>
+<div class="brand">DEVELOPER : PROFESSOR | PARI<br>TEAM : ERA | FAMILY</div>
+<a class="ch-btn" href="https://whatsapp.com/channel/0029VbBGjOwHLHQS9vUIIl27" target="_blank" rel="noopener">★ Join WhatsApp Channel</a>
+</footer>
+</div>
+<script>
+var $=function(id){return document.getElementById(id);};
+function nameFromUrl(u,cd){
+if(cd){var m=cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);if(m)return decodeURIComponent(m[1]);}
+try{var p=new URL(u).pathname.split('/').filter(Boolean).pop();if(p)return decodeURIComponent(p);}catch(e){}
+return 'download';
+}
+function fmtSize(b){if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB';if(b>=1048576)return (b/1048576).toFixed(1)+' MB';if(b>=1024)return (b/1024).toFixed(1)+' KB';return b+' B';}
+async function fetchFile(u){
+var r=await fetch(u);
+if(!r.ok)throw new Error('Server returned '+r.status);
+return r;
+}
+$('go').addEventListener('click',async function(){
+var u=$('url').value.trim();
+$('err').textContent='';$('ok').textContent='';$('prev').innerHTML='';
+if(!/^https?:\/\//i.test(u)){$('err').textContent='Paste a full link starting with https://';return;}
+$('go').disabled=true;$('bar').style.display='block';$('prog').style.width='10%';
+var blob=null,ct='',via='direct';
+try{
+$('status').textContent='Fetching file...';
+var r;
+try{r=await fetchFile(u);}
+catch(e1){via='proxy';$('status').textContent='Direct fetch blocked — retrying through proxy...';r=await fetchFile('https://api.allorigins.win/raw?url='+encodeURIComponent(u));}
+ct=r.headers.get('content-type')||'';
+var cd=r.headers.get('content-disposition')||'';
+var total=parseInt(r.headers.get('content-length')||'0',10);
+if(r.body&&r.body.getReader){
+var reader=r.body.getReader(),chunks=[],got=0;
+while(true){var c=await reader.read();if(c.done)break;chunks.push(c.value);got+=c.value.length;if(total)$('prog').style.width=Math.min(95,10+got/total*85)+'%';$('status').textContent='Downloading... '+fmtSize(got)+(total?' of '+fmtSize(total):'');}
+blob=new Blob(chunks,{type:ct});
+}else{blob=await r.blob();}
+$('prog').style.width='100%';
+var name=$('fname').value.trim()||nameFromUrl(u,cd);
+var obj=URL.createObjectURL(blob);
+var a=document.createElement('a');a.href=obj;a.download=name;document.body.appendChild(a);a.click();a.remove();
+$('ok').textContent='Saved ✓ '+name+' ('+fmtSize(blob.size)+', via '+via+')';
+$('status').textContent='';
+var h='';
+if(ct.indexOf('image/')===0)h='<img class="prev" src="'+obj+'" alt="">';
+else if(ct.indexOf('video/')===0)h='<video class="prev" src="'+obj+'" controls></video>';
+else if(ct.indexOf('audio/')===0)h='<audio class="prev" src="'+obj+'" controls></audio>';
+if(h)$('prev').innerHTML=h+'<div class="btnrow"><a class="btn dark" href="'+obj+'" download="'+name.replace(/"/g,'')+'">Download Again</a></div>';
+}catch(e){
+$('err').textContent='Download failed: '+e.message+'. The site may block downloads or the link may need a login. You can still open it directly:';
+$('prev').innerHTML='<div class="btnrow"><a class="btn dark" target="_blank" rel="noopener" href="'+u.replace(/"/g,'&quot;')+'">Open Link Directly</a></div>';
+$('status').textContent='';
+}
+$('go').disabled=false;
+});
+$('url').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click();});
+</script>
+</body>
+</html>
